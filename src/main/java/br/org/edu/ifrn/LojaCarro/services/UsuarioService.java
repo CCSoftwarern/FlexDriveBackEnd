@@ -17,6 +17,11 @@ public class UsuarioService {
         return usuarioRepository.findAll();
     }
 
+    /** Usuários com perfil CLIENTE — os clientes que o admin gerencia. */
+    public List<Usuario> listarClientes() {
+        return usuarioRepository.findByPerfilOrderByNomeAsc("CLIENTE");
+    }
+
     public Usuario save(Usuario usuario) {
         return usuarioRepository.save(usuario);
     }

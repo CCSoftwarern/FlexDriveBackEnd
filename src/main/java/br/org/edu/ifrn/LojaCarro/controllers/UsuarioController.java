@@ -15,10 +15,23 @@ public class UsuarioController {
     @Autowired
     private UsuarioService usuarioService;
 
+    public record ClienteResponse(Long id, String nome) {}
+
     @GetMapping("/listar")
     public ResponseEntity<List<Usuario>> pesquisarTodosCarros() {
         List<Usuario> usuarios = usuarioService.listar();
         return ResponseEntity.ok(usuarios);
+    }
+
+    /** ADMIN: clientes (perfil CLIENTE) disponíveis para agendamento. */
+    @GetMapping("/clientes")
+    public ResponseEntity<List<ClienteResponse>> listarClientes() {
+        List<ClienteResponse> clientes = usuarioService.listarClientes()
+                .stream()
+                .map(u -> new ClienteResponse(u.getId(), u.getNome()))
+                .toList();
+
+        return ResponseEntity.ok(clientes);
     }
 
     @GetMapping("/findById/{id}")
