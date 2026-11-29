@@ -53,6 +53,7 @@ public class SecurityConfig {
                         .requestMatchers("/usuario/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/agendamento").authenticated()
                         .requestMatchers(HttpMethod.GET, "/agendamento/meus").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/agendamento/disponibilidade").authenticated()
                         .requestMatchers(HttpMethod.PATCH, "/agendamento/*/cancelar").authenticated()
                         .requestMatchers("/agendamento/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()

@@ -9,19 +9,39 @@ import br.org.edu.ifrn.LojaCarro.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.text.Normalizer;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
 @Service
 public class AgendamentoService {
 
+    public static final int DURACAO_MINUTOS = 30;
+
+    private static final LocalTime ABERTURA = LocalTime.of(8, 0);
+    private static final LocalTime FECHAMENTO = LocalTime.of(18, 0);
+    private static final Set<DayOfWeek> DIAS_FUNCIONAMENTO =
+            EnumSet.range(DayOfWeek.MONDAY, DayOfWeek.SATURDAY);
+
     private static final Set<String> STATUS_VALIDOS =
             Set.of("PENDENTE", "CONFIRMADO", "CONCLUIDO", "CANCELADO");
 
     private static final Set<String> STATUS_FINAIS = Set.of("CONCLUIDO", "CANCELADO");
+
+    private static final Set<String> STATUS_ATIVOS = Set.of("PENDENTE", "CONFIRMADO");
+
+    public record HorarioDisponivel(LocalDateTime dataHora, boolean disponivel) {}
+
+    public record DisponibilidadeResponse(Long idCarro, LocalDate data, List<HorarioDisponivel> horarios) {}
 
     @Autowired
     private AgendamentoRepository agendamentoRepository;
@@ -32,10 +52,7 @@ public class AgendamentoService {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
-    /**
-     * CLIENTE agenda sempre para si (qualquer idCliente diferente do próprio é recusado).
-     * ADMIN pode escolher o cliente; sem idCliente, agenda para si mesmo.
-     */
+    @Transactional
     public Agendamento criar(Usuario solicitante, Long idCliente, Long idCarro,
                              LocalDateTime dataHora, String observacao) {
         if (solicitante == null || solicitante.getId() == null) {
@@ -47,20 +64,15 @@ public class AgendamentoService {
         if (dataHora == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha a data e o horário.");
         }
-        if (dataHora.isBefore(LocalDateTime.now().plusMinutes(30))) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Escolha uma data e um horário com pelo menos 30 minutos de antecedência.");
-        }
 
         Usuario dono = resolverDono(solicitante, idCliente);
 
-        Carro carro = carroRepository.findById(idCarro)
+        Carro carro = carroRepository.findByIdParaAgendar(idCarro)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Veículo não encontrado."));
 
-        if (!"DISPONIVEL".equalsIgnoreCase(carro.getSituacao())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Este veículo não está disponível para test drive.");
-        }
+        validarVeiculoDisponivel(carro);
+        validarHorario(dataHora);
+        validarConflito(carro, dataHora);
 
         Agendamento agendamento = new Agendamento();
         agendamento.setUsuario(dono);
@@ -72,6 +84,52 @@ public class AgendamentoService {
         return agendamentoRepository.save(agendamento);
     }
 
+    public DisponibilidadeResponse disponibilidade(Long idCarro, LocalDate data) {
+        if (idCarro == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha o veículo.");
+        }
+        if (data == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha a data.");
+        }
+        if (data.isBefore(LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Não é possível consultar datas passadas.");
+        }
+
+        Carro carro = carroRepository.findById(idCarro)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Veículo não encontrado."));
+
+        validarVeiculoDisponivel(carro);
+
+        if (!DIAS_FUNCIONAMENTO.contains(data.getDayOfWeek())) {
+            return new DisponibilidadeResponse(carro.getId(), data, List.of());
+        }
+
+        List<Agendamento> doDia = agendamentoRepository.findByCarro_IdAndStatusInAndDataHoraBetween(
+                carro.getId(), STATUS_ATIVOS, data.atStartOfDay(), data.plusDays(1).atStartOfDay());
+
+        List<HorarioDisponivel> horarios = new ArrayList<>();
+        LocalDateTime agora = LocalDateTime.now();
+
+        LocalTime hora = ABERTURA;
+        while (!hora.plusMinutes(DURACAO_MINUTOS).isAfter(FECHAMENTO)) {
+            LocalDateTime inicioSlot = LocalDateTime.of(data, hora);
+            LocalDateTime fimSlot = inicioSlot.plusMinutes(DURACAO_MINUTOS);
+
+            boolean ocupado = doDia.stream().anyMatch(a -> {
+                LocalDateTime inicioExistente = a.getDataHora();
+                LocalDateTime fimExistente = inicioExistente.plusMinutes(DURACAO_MINUTOS);
+                return inicioExistente.isBefore(fimSlot) && fimExistente.isAfter(inicioSlot);
+            });
+
+            boolean futuro = inicioSlot.isAfter(agora);
+            horarios.add(new HorarioDisponivel(inicioSlot, futuro && !ocupado));
+
+            hora = hora.plusMinutes(DURACAO_MINUTOS);
+        }
+
+        return new DisponibilidadeResponse(carro.getId(), data, horarios);
+    }
+
     public List<Agendamento> listarDoUsuario(Long idUsuario) {
         return agendamentoRepository.findByUsuarioIdOrderByDataHoraDesc(idUsuario);
     }
@@ -80,7 +138,6 @@ public class AgendamentoService {
         return agendamentoRepository.findAllByOrderByDataHoraDesc();
     }
 
-    /** ADMIN gerencia todos os agendamentos (confirmar, concluir, cancelar). */
     public Agendamento alterarStatus(Long id, String novoStatus, Usuario solicitante) {
         exigirAdmin(solicitante);
 
@@ -101,9 +158,6 @@ public class AgendamentoService {
         return agendamentoRepository.save(agendamento);
     }
 
-    /**
-     * CLIENTE cancela apenas os próprios agendamentos; ADMIN cancela qualquer um.
-     */
     public Agendamento cancelar(Long id, Usuario solicitante) {
         if (solicitante == null || solicitante.getId() == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Faça login para continuar.");
@@ -119,6 +173,10 @@ public class AgendamentoService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Você só pode cancelar os seus próprios agendamentos.");
         }
+        if (!admin && !agendamento.getDataHora().isAfter(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Só é possível cancelar agendamentos futuros.");
+        }
         if (STATUS_FINAIS.contains(agendamento.getStatus())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Este agendamento já foi " + agendamento.getStatus().toLowerCase() + ".");
@@ -128,13 +186,51 @@ public class AgendamentoService {
         return agendamentoRepository.save(agendamento);
     }
 
+    private void validarVeiculoDisponivel(Carro carro) {
+        if (!"DISPONIVEL".equals(semAcento(carro.getSituacao()))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Este veículo não está disponível para test drive.");
+        }
+    }
+
+    private void validarHorario(LocalDateTime dataHora) {
+        if (!dataHora.isAfter(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Não é possível agendar em datas passadas.");
+        }
+        if (!DIAS_FUNCIONAMENTO.contains(dataHora.getDayOfWeek())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "A loja não funciona nesse dia da semana.");
+        }
+
+        LocalTime inicio = dataHora.toLocalTime();
+        LocalTime fim = inicio.plusMinutes(DURACAO_MINUTOS);
+
+        if (inicio.isBefore(ABERTURA) || fim.isAfter(FECHAMENTO)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Horário fora do funcionamento da loja (" + ABERTURA + " às " + FECHAMENTO + ").");
+        }
+    }
+
+    private void validarConflito(Carro carro, LocalDateTime dataHora) {
+        boolean conflito = agendamentoRepository
+                .existsByCarro_IdAndStatusInAndDataHoraGreaterThanAndDataHoraLessThan(
+                        carro.getId(),
+                        STATUS_ATIVOS,
+                        dataHora.minusMinutes(DURACAO_MINUTOS),
+                        dataHora.plusMinutes(DURACAO_MINUTOS));
+
+        if (conflito) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Este veículo já possui um test drive nesse horário.");
+        }
+    }
+
     private Usuario resolverDono(Usuario solicitante, Long idCliente) {
-        // sem cliente escolhido (ou escolhendo a si mesmo): o dono é o próprio solicitante
         if (idCliente == null || idCliente.equals(solicitante.getId())) {
             return solicitante;
         }
 
-        // escolher outra pessoa é privilégio do ADMIN
         exigirAdmin(solicitante);
 
         Usuario dono = usuarioRepository.findById(idCliente)
@@ -175,5 +271,15 @@ public class AgendamentoService {
                     "A observação deve ter no máximo 500 caracteres.");
         }
         return texto;
+    }
+
+    private String semAcento(String valor) {
+        if (valor == null) {
+            return "";
+        }
+        return Normalizer.normalize(valor, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .trim()
+                .toUpperCase();
     }
 }

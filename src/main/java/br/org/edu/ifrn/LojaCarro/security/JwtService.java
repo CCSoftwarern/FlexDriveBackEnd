@@ -25,7 +25,7 @@ public class JwtService {
     public String generateToken(Usuario u) {
         Date agora = new Date();
         return Jwts.builder()
-                .subject(u.getNome())
+                .subject(u.getEmail())
                 .claim("perfil", u.getPerfil())
                 .issuedAt(agora)
                 .expiration(new Date(agora.getTime() + expiration))
@@ -33,14 +33,14 @@ public class JwtService {
                 .compact();
     }
 
-    public String extractNome(String token) {
+    public String extractEmail(String token) {
         return Jwts.parser().verifyWith(key).build()
                 .parseSignedClaims(token).getPayload().getSubject();
     }
 
     public boolean isValid(String token) {
         try {
-            extractNome(token);
+            extractEmail(token);
             return true;
         } catch (JwtException | IllegalArgumentException e) {
             return false; // expirado, assinatura inválida, malformado...

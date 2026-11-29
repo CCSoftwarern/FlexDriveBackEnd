@@ -21,19 +21,17 @@ public class CarroService {
     public LogService logService;
 
     public Carro save(Carro c) {
+        validarCarro(c);
+
         Carro savedCarro = carroRepository.save(c);
 
-        if(savedCarro.getPreco() >= 0){
-            Log log = new Log();
-            log.setHorario(LocalDate.now());
-            log.setIdCarro(savedCarro.getId());
-            log.setIdUsuario(1L);
-            log.setOperacao("salvar carro");
-            log.setParametros("Preco = " + c.getPreco());
-            logService.save(log);
-        }else{
-            System.out.println("Erro ao salvar o carro: " + c);
-        }
+        Log log = new Log();
+        log.setHorario(LocalDate.now());
+        log.setIdCarro(savedCarro.getId());
+        log.setIdUsuario(1L);
+        log.setOperacao("salvar carro");
+        log.setParametros("Preco = " + c.getPreco());
+        logService.save(log);
 
         return savedCarro;
     }
@@ -66,6 +64,10 @@ public class CarroService {
         carro.setModelo(modelo);
         carro.setAno(LocalDate.now().getYear());
         carro.setPreco(preco);
+        carro.setCor("Não informada");
+        carro.setTipoCombustivel("Não informado");
+        carro.setTipoTransmissao("Não informada");
+        carro.setSituacao("DISPONIVEL");
         return save(carro);
     }
 
@@ -89,6 +91,11 @@ public class CarroService {
         if (!carroRepository.existsById(c.getId())) {
             throw new CarroException("Carro com ID " + c.getId() + " não encontrado para atualização.");
         }
+        validarCarro(c);
+        return carroRepository.save(c);
+    }
+
+    private void validarCarro(Carro c) {
         validarModelo(c.getModelo());
         validarPreco(c.getPreco());
         validarCor(c.getCor());
@@ -98,7 +105,6 @@ public class CarroService {
         validarSituacao(c.getSituacao());
         validarDescricao(c.getDescricao());
         validarFotografiaPrincipal(c.getFotografiaPrincipal());
-        return carroRepository.save(c);
     }
 
     private void validarModelo(String modelo) {

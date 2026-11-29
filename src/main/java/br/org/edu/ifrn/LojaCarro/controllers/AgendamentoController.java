@@ -4,6 +4,7 @@ import br.org.edu.ifrn.LojaCarro.model.Agendamento;
 import br.org.edu.ifrn.LojaCarro.model.Usuario;
 import br.org.edu.ifrn.LojaCarro.services.AgendamentoService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -11,6 +12,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -43,6 +45,14 @@ public class AgendamentoController {
                 usuarioAtual(), req.idCliente(), req.idCarro(), req.dataHora(), req.observacao());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(paraResposta(agendamento));
+    }
+
+    @GetMapping("/disponibilidade")
+    public ResponseEntity<AgendamentoService.DisponibilidadeResponse> disponibilidade(
+            @RequestParam("carro") Long idCarro,
+            @RequestParam("data") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate data) {
+
+        return ResponseEntity.ok(agendamentoService.disponibilidade(idCarro, data));
     }
 
     /** Agendamentos do usuário logado. */

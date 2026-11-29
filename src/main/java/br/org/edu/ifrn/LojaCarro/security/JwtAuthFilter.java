@@ -32,7 +32,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String token = header.substring(7);
 
             if (jwtService.isValid(token)) {
-                usuarioRepository.findByNome(jwtService.extractNome(token)).ifPresent(usuario -> {
+                usuarioRepository.findByEmail(jwtService.extractEmail(token)).ifPresent(usuario -> {
                     var auth = new UsernamePasswordAuthenticationToken(
                             usuario, null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + usuario.getPerfil())));
