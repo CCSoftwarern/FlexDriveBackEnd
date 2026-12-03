@@ -3,6 +3,7 @@ package br.org.edu.ifrn.LojaCarro.controllers;
 import br.org.edu.ifrn.LojaCarro.model.Usuario;
 import br.org.edu.ifrn.LojaCarro.repository.UsuarioRepository;
 import br.org.edu.ifrn.LojaCarro.security.JwtService;
+import br.org.edu.ifrn.LojaCarro.services.LogService;
 import br.org.edu.ifrn.LojaCarro.services.LoginAttemptService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,6 +32,7 @@ class AuthControllerTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private JwtService jwtService;
     @Mock private LoginAttemptService loginAttemptService;
+    @Mock private LogService logService;
 
     @InjectMocks private AuthController authController;
 
@@ -154,6 +156,11 @@ class AuthControllerTest {
         when(usuarioRepository.existsByEmail("joao@flexdrive.com")).thenReturn(false);
         when(usuarioRepository.existsByNome("joao")).thenReturn(false);
         when(passwordEncoder.encode("123456")).thenReturn("hash-bcrypt");
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(inv -> {
+            Usuario u = inv.getArgument(0);
+            u.setId(5L);
+            return u;
+        });
 
         ResponseEntity<String> resposta = authController.register(
                 new AuthController.RegistroRequest("joao", "joao@flexdrive.com", "123456"));

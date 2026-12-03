@@ -2,13 +2,14 @@ package br.org.edu.ifrn.LojaCarro.services;
 
 import br.org.edu.ifrn.LojaCarro.CarroException;
 import br.org.edu.ifrn.LojaCarro.model.Carro;
-import br.org.edu.ifrn.LojaCarro.model.Log;
 import br.org.edu.ifrn.LojaCarro.repository.CarroRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -25,13 +26,7 @@ public class CarroService {
 
         Carro savedCarro = carroRepository.save(c);
 
-        Log log = new Log();
-        log.setHorario(LocalDate.now());
-        log.setIdCarro(savedCarro.getId());
-        log.setIdUsuario(1L);
-        log.setOperacao("salvar carro");
-        log.setParametros("Preco = " + c.getPreco());
-        logService.save(log);
+        logService.registrar("CRIAR_CARRO", savedCarro.getId(), parametrosCarro(savedCarro));
 
         return savedCarro;
     }
@@ -41,6 +36,8 @@ public class CarroService {
             throw new CarroException("O ID do carro deve ser maior que zero. ID fornecido: " + id);
         }
         carroRepository.deleteById(id);
+
+        logService.registrar("DELETAR_CARRO", id, Map.of("id", id));
     }
 
     public Optional<Carro> findById(Long id) {
@@ -75,12 +72,20 @@ public class CarroService {
         Carro carro = localizarCarroPorModelo(modelo);
         validarPreco(preco);
         carro.setPreco(preco);
-        return carroRepository.save(carro);
+
+        Carro salvo = carroRepository.save(carro);
+        logService.registrar("ATUALIZAR_CARRO_POR_MODELO", salvo.getId(),
+                Map.of("modelo", modelo, "preco", preco));
+
+        return salvo;
     }
 
     public Carro deleteByModelo(String modelo) {
         Carro carro = localizarCarroPorModelo(modelo);
         carroRepository.delete(carro);
+
+        logService.registrar("DELETAR_CARRO_POR_MODELO", carro.getId(), Map.of("modelo", modelo));
+
         return carro;
     }
 
@@ -92,7 +97,11 @@ public class CarroService {
             throw new CarroException("Carro com ID " + c.getId() + " não encontrado para atualização.");
         }
         validarCarro(c);
-        return carroRepository.save(c);
+
+        Carro salvo = carroRepository.save(c);
+        logService.registrar("ATUALIZAR_CARRO", salvo.getId(), parametrosCarro(salvo));
+
+        return salvo;
     }
 
     private void validarCarro(Carro c) {
@@ -182,5 +191,14 @@ public class CarroService {
             throw new CarroException("A situação não pode estar vazia.");
         }
         return carroRepository.findBySituacaoIgnoreCase(situacao.trim());
+    }
+
+    private Map<String, Object> parametrosCarro(Carro carro) {
+        Map<String, Object> parametros = new HashMap<>();
+        parametros.put("marca", carro.getMarca());
+        parametros.put("modelo", carro.getModelo());
+        parametros.put("preco", carro.getPreco());
+        parametros.put("situacao", carro.getSituacao());
+        return parametros;
     }
 }

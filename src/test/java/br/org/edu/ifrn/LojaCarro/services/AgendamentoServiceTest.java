@@ -39,6 +39,9 @@ class AgendamentoServiceTest {
     @Mock
     private UsuarioRepository usuarioRepository;
 
+    @Mock
+    private LogService logService;
+
     // o service de verdade, com os mocks injetados
     @InjectMocks
     private AgendamentoService agendamentoService;

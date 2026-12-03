@@ -1,16 +1,22 @@
 package br.org.edu.ifrn.LojaCarro.security;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -26,6 +32,7 @@ public class SecurityConfig {
     @Autowired private JwtAuthFilter jwtAuthFilter;
 
     @Bean
+    @Order(2)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
                 .cors(Customizer.withDefaults())
@@ -71,6 +78,35 @@ public class SecurityConfig {
                         }))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
+    }
+
+    /**
+     * O endpoint POST /log usa HTTP Basic (usuario/senha), sem JWT.
+     * O consumidor futuro envia o header Authorization: Basic ...
+     */
+    @Bean
+    @Order(1)
+    public SecurityFilterChain logFilterChain(HttpSecurity http) throws Exception {
+        return http
+                .securityMatcher("/log", "/log/**")
+                .csrf(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(Customizer.withDefaults())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("LOG"))
+                .build();
+    }
+
+    @Bean
+    public UserDetailsService logUserDetailsService(
+            @Value("${app.log.usuario:aluno}") String usuario,
+            @Value("${app.log.senha:12345}") String senha,
+            PasswordEncoder passwordEncoder) {
+        UserDetails usuarioLog = User.withUsername(usuario)
+                .password(passwordEncoder.encode(senha))
+                .roles("LOG")
+                .build();
+        return new InMemoryUserDetailsManager(usuarioLog);
     }
 
     @Bean

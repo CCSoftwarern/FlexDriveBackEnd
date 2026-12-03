@@ -3,6 +3,7 @@ package br.org.edu.ifrn.LojaCarro.controllers;
 import br.org.edu.ifrn.LojaCarro.model.Usuario;
 import br.org.edu.ifrn.LojaCarro.repository.UsuarioRepository;
 import br.org.edu.ifrn.LojaCarro.security.JwtService;
+import br.org.edu.ifrn.LojaCarro.services.LogService;
 import br.org.edu.ifrn.LojaCarro.services.LoginAttemptService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Locale;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
@@ -30,6 +32,7 @@ public class AuthController {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JwtService jwtService;
     @Autowired private LoginAttemptService loginAttemptService;
+    @Autowired private LogService logService;
 
     /** Login usa somente e-mail — o nome de usuário não é mais aceito como identificador. */
     public record LoginRequest(String email, String senha) {}
@@ -72,7 +75,10 @@ public class AuthController {
         u.setEmail(email);
         u.setSenha(passwordEncoder.encode(req.senha()));
         u.setPerfil("CLIENTE");
-        usuarioRepository.save(u);
+        Usuario salvo = usuarioRepository.save(u);
+
+        logService.registrar("REGISTRAR_USUARIO", null, salvo.getId(),
+                Map.of("nome", nome, "email", email));
 
         return ResponseEntity.status(HttpStatus.CREATED).body("Cliente cadastrado.");
     }
@@ -112,6 +118,9 @@ public class AuthController {
         }
 
         loginAttemptService.limpar(chave);
+
+        logService.registrar("LOGIN", null, u.getId(), Map.of("email", u.getEmail()));
+
         return ResponseEntity.ok(new TokenResponse(
                 jwtService.generateToken(u), "Bearer", u.getPerfil(), u.getNome(), u.getEmail()));
     }

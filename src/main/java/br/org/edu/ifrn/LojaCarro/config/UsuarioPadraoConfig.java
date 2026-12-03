@@ -21,7 +21,7 @@ public class UsuarioPadraoConfig implements CommandLineRunner {
     @Override
     public void run(String... args) {
         criarSeNaoExistir("Administrador", "admin@flexdrive.com", "admin123", "ADMIN");
-        criarSeNaoExistir("Cliente Demo", "cliente@flexdrive.com", "cliente123", "CLIENTE");
+        criarSeNaoExistir("Clienteadmin@flexdrive.com Demo", "cliente@flexdrive.com", "cliente123", "CLIENTE");
     }
 
     private void criarSeNaoExistir(String nome, String email, String senha, String perfil) {

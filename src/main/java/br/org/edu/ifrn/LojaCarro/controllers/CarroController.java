@@ -3,6 +3,7 @@ package br.org.edu.ifrn.LojaCarro.controllers;
 import br.org.edu.ifrn.LojaCarro.CarroException;
 import br.org.edu.ifrn.LojaCarro.model.Carro;
 import br.org.edu.ifrn.LojaCarro.services.CarroService;
+import br.org.edu.ifrn.LojaCarro.services.LogService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +27,9 @@ public class CarroController {
 
     @Autowired
     private CarroService carroService;
+
+    @Autowired
+    private LogService logService;
 
     @PostMapping("/salvar")
     public ResponseEntity<Carro> salvarCarro(@RequestBody Carro c) {
@@ -122,6 +127,8 @@ public class CarroController {
             Path caminhoArquivo = diretorioPath.resolve(nomeArquivo);
 
             Files.copy(arquivo.getInputStream(), caminhoArquivo);
+
+            logService.registrar("UPLOAD_IMAGEM", null, Map.of("arquivo", nomeArquivo));
 
             return ResponseEntity.ok("Imagem salva com sucesso: " + nomeArquivo);
 

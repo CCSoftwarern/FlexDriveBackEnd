@@ -12,8 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.NoSuchElementException;
 
 @Service
@@ -29,6 +31,9 @@ public class UsuarioService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private LogService logService;
 
     /** Usuários com perfil CLIENTE — os clientes que o ADMIN gerencia. */
     public List<ClienteResponse> listarClientes() {
@@ -65,7 +70,15 @@ public class UsuarioService {
             usuario.setSenha(passwordEncoder.encode(req.senha()));
         }
 
-        return paraResponse(usuarioRepository.save(usuario));
+        Usuario salvo = usuarioRepository.save(usuario);
+
+        Map<String, Object> parametros = new HashMap<>();
+        parametros.put("id", salvo.getId());
+        parametros.put("nome", salvo.getNome());
+        parametros.put("email", salvo.getEmail());
+        logService.registrar("ATUALIZAR_USUARIO", null, parametros);
+
+        return paraResponse(salvo);
     }
 
     /** Remove o cliente e, para não quebrar a FK, também seus agendamentos. */
@@ -75,6 +88,8 @@ public class UsuarioService {
         agendamentoRepository.deleteAll(
                 agendamentoRepository.findByUsuarioIdOrderByDataHoraDesc(id));
         usuarioRepository.delete(usuario);
+
+        logService.registrar("EXCLUIR_USUARIO", null, Map.of("id", id));
     }
 
     private Usuario buscarCliente(Long id) {

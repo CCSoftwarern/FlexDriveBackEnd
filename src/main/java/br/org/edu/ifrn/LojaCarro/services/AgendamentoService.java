@@ -19,7 +19,9 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -52,6 +54,9 @@ public class AgendamentoService {
     @Autowired
     private UsuarioRepository usuarioRepository;
 
+    @Autowired
+    private LogService logService;
+
     @Transactional
     public Agendamento criar(Usuario solicitante, Long idCliente, Long idCarro,
                              LocalDateTime dataHora, String observacao) {
@@ -81,7 +86,15 @@ public class AgendamentoService {
         agendamento.setObservacao(normalizarObservacao(observacao));
         agendamento.setStatus("PENDENTE");
 
-        return agendamentoRepository.save(agendamento);
+        Agendamento salvo = agendamentoRepository.save(agendamento);
+
+        Map<String, Object> parametros = new HashMap<>();
+        parametros.put("idAgendamento", salvo.getId());
+        parametros.put("dataHora", salvo.getDataHora());
+        parametros.put("idCliente", dono.getId());
+        logService.registrar("CRIAR_AGENDAMENTO", salvo.getCarro().getId(), solicitante.getId(), parametros);
+
+        return salvo;
     }
 
     public DisponibilidadeResponse disponibilidade(Long idCarro, LocalDate data) {
@@ -155,7 +168,12 @@ public class AgendamentoService {
         }
 
         agendamento.setStatus(status);
-        return agendamentoRepository.save(agendamento);
+
+        Agendamento salvo = agendamentoRepository.save(agendamento);
+        logService.registrar("ALTERAR_STATUS_AGENDAMENTO", salvo.getCarro().getId(), solicitante.getId(),
+                Map.of("idAgendamento", salvo.getId(), "status", salvo.getStatus()));
+
+        return salvo;
     }
 
     public Agendamento cancelar(Long id, Usuario solicitante) {
@@ -183,7 +201,12 @@ public class AgendamentoService {
         }
 
         agendamento.setStatus("CANCELADO");
-        return agendamentoRepository.save(agendamento);
+
+        Agendamento salvo = agendamentoRepository.save(agendamento);
+        logService.registrar("CANCELAR_AGENDAMENTO", salvo.getCarro().getId(), solicitante.getId(),
+                Map.of("idAgendamento", salvo.getId()));
+
+        return salvo;
     }
 
     private void validarVeiculoDisponivel(Carro carro) {

@@ -1,8 +1,8 @@
 # Relatório de execução e cobertura dos testes
 
 **Projeto:** FlexDrive / LojaCarro  
-**Data da execução:** 01/12/2026  
-**Stack:** Spring Boot 3.5.7, JUnit 5, Mockito, MockMvc, H2  
+**Data da execução:** 03/12/2026  
+**Stack:** Spring Boot 3.5.7, JUnit 5, Mockito, MockMvc, H2, RabbitMQ  
 **Ferramenta de cobertura:** JaCoCo 0.8.14
 
 ## 1. Como reproduzir
@@ -31,71 +31,82 @@ start target\site\jacoco\index.html
 | `AuthControllerTest` | Unitário | 11 | 0 | 0 | 0 |
 | `AgendamentoServiceTest` | Unitário | 11 | 0 | 0 | 0 |
 | `CarroServiceTest` | Unitário | 6 | 0 | 0 | 0 |
+| `LogServiceTest` | Unitário | 5 | 0 | 0 | 0 |
+| `LogPersistenciaServiceTest` | Unitário | 3 | 0 | 0 | 0 |
 | `IntegracaoTest` | Integração | 10 | 0 | 0 | 0 |
 | `UsuarioCrudIntegracaoTest` | Integração | 5 | 0 | 0 | 0 |
-| **Total** | | **43** | **0** | **0** | **0** |
+| `LogIntegracaoTest` | Integração | 4 | 0 | 0 | 0 |
+| **Total** | | **55** | **0** | **0** | **0** |
 
 **Taxa de sucesso:** 100%  
-**Tempo total do build:** ~20 s
+**Tempo total do build:** ~30 s
 
 ## 3. Cobertura geral
 
 | Métrica | Coberto | Total | Percentual |
 |---|---:|---:|---:|
-| Instruções | 2.004 | 2.803 | **71,5%** |
-| Linhas | 455 | 621 | **73,3%** |
-| Métodos | 130 | 176 | **73,9%** |
-| Complexidade | 163 | 305 | **53,4%** |
-| Branches | 146 | 258 | **56,6%** |
+| Instruções | 2.415 | 3.370 | **71,7%** |
+| Linhas | 534 | 735 | **72,7%** |
+| Métodos | 147 | 203 | **72,4%** |
+| Complexidade | 184 | 343 | **53,6%** |
+| Branches | 160 | 280 | **57,1%** |
 
 ## 4. Cobertura por pacote
 
 | Pacote | Linhas cobertas | Cobertura de linhas | Cobertura de instruções |
 |---|---:|---:|---:|
-| `security` | 79/81 | **97,5%** | 99,3% |
-| `config` | 19/19 | **100,0%** | 100,0% |
-| `dto` | 2/2 | **100,0%** | 100,0% |
+| `security` | 92/94 | **97,9%** | 99,4% |
+| `dto` | 11/11 | **100,0%** | 100,0% |
 | `model` | 41/55 | **74,5%** | 72,3% |
-| `controllers` | 102/147 | **69,4%** | 70,2% |
-| `services` | 200/294 | **68,0%** | 63,1% |
+| `controllers` | 108/154 | **70,1%** | 70,9% |
+| `services` | 251/359 | **69,9%** | 66,4% |
 | `exception` | 9/17 | **52,9%** | 52,3% |
 | raiz (`LojaCarroApplication`) | 3/6 | **50,0%** | 33,3% |
+| `config` | 19/39 | **48,7%** | 46,8% |
 
 ## 5. Cobertura por classe (principais)
 
 | Classe | Linhas cobertas | Cobertura |
 |---|---:|---:|
-| `SecurityConfig` | 50/50 | 100,0% |
-| `AuthController` | 60/60 | 100,0% |
+| `SecurityConfig` | 63/63 | 100,0% |
+| `AuthController` | 63/63 | 100,0% |
+| `LogController` | 3/3 | 100,0% |
+| `LogPersistenciaService` | 10/10 | 100,0% |
+| `LogResponse` | 8/8 | 100,0% |
 | `JwtAuthFilter` | 13/13 | 100,0% |
 | `OpenApiConfig` | 12/12 | 100,0% |
 | `WebConfig` | 7/7 | 100,0% |
-| `LogService` | 3/3 | 100,0% |
 | `JwtService` | 16/18 | 88,9% |
 | `AgendamentoController` | 27/31 | 87,1% |
-| `AgendamentoService` | 107/132 | 81,1% |
+| `AgendamentoService` | 119/144 | 82,6% |
+| `LogService` | 23/29 | 79,3% |
+| `UsuarioService` | 36/47 | 76,6% |
 | `Carro` | 41/55 | 74,5% |
-| `UsuarioService` | 29/40 | 72,5% |
 | `UsuarioController` | 4/7 | 57,1% |
 | `GlobalExceptionHandler` | 9/17 | 52,9% |
-| `CarroService` | 48/91 | 52,7% |
+| `CarroService` | 50/98 | 51,0% |
 | `LoginAttemptService` | 11/26 | 42,3% |
 | `LojaCarroApplication` | 1/4 | 25,0% |
-| `CarroController` | 6/43 | 14,0% |
+| `CarroController` | 6/44 | 13,6% |
+| `RabbitLogConfig` | 0/5 | 0,0% |
+| `UsuarioPadraoConfig` | 0/15 | 0,0% |
 
 ## 6. Análise dos resultados
 
 ### Pontos fortes
 
 - **Autenticação e segurança:** `AuthController`, `SecurityConfig` e `JwtAuthFilter` com 100% de linhas cobertas.
-- **Regras de agendamento:** `AgendamentoService` com 81,1%, incluindo conflito de horário, disponibilidade, cancelamento e permissões.
+- **Regras de agendamento:** `AgendamentoService` com 82,6%, incluindo conflito de horário, disponibilidade, cancelamento e permissões.
+- **Logs:** `LogService` com 79,3%; o `LogServiceTest` cobre o contrato da mensagem (`horario`, `id_carro`, `id_usuario`, `operacao`, `parametros`), o `id_usuario` vindo do JWT e a tolerância a falha do broker.
+- **Endpoint de gravação:** `LogController` e `LogPersistenciaService` com 100%; o `LogIntegracaoTest` valida gravação com HTTP Basic, 401 sem credenciais/senha errada e 400 com operação vazia.
 - **Integração real:** os testes de integração sobem o contexto Spring, passam pelo filtro JWT, controller, service e repositório, com persistência no H2.
 
 ### Pontos com menor cobertura
 
-- **`CarroController` (14%):** os endpoints de upload de imagem e os endpoints legados (`/getCarro`, `/deleteCarro`, `/updateCarro`, `/teste`) não têm testes.
+- **`CarroController` (13,6%):** os endpoints de upload de imagem e os endpoints legados (`/getCarro`, `/deleteCarro`, `/updateCarro`, `/teste`) não têm testes.
 - **`LoginAttemptService` (42,3%):** o controle de tentativas de login tem poucos cenários exercitados.
-- **`CarroService` (52,7%):** métodos legados (`deleteByModelo`, `updateByModelo`, `saveFromLegacy`) não são cobertos.
+- **`CarroService` (51,0%):** métodos legados (`deleteByModelo`, `updateByModelo`, `saveFromLegacy`) não são cobertos.
+- **`RabbitLogConfig` (0%) e `UsuarioPadraoConfig` (0%):** são classes de configuração/infraestrutura; a primeira depende de um broker real e a segunda só roda no start da aplicação com `app.seed.enabled=true`.
 - **`GlobalExceptionHandler` (52,9%):** nem todos os tratamentos de exceção foram disparados pelos testes.
 
 ### Observação sobre as entidades com Lombok
@@ -104,7 +115,7 @@ start target\site\jacoco\index.html
 
 ## 7. Conclusão
 
-- **43 testes executados, 100% de sucesso.**
-- **73,3% de cobertura de linhas** e **71,5% de instruções**.
-- As camadas de segurança, autenticação e agendamento — que concentram as regras de negócio mais importantes — estão bem cobertas.
-- As lacunas estão em endpoints legados, upload de arquivos e tratamento de exceções, que podem ser cobertos em uma próxima etapa.
+- **55 testes executados, 100% de sucesso.**
+- **72,7% de cobertura de linhas** e **71,7% de instruções**.
+- As camadas de segurança, autenticação, agendamento e logs — que concentram as regras de negócio mais importantes — estão bem cobertas.
+- As lacunas estão em endpoints legados, upload de arquivos, configuração de infraestrutura e tratamento de exceções, que podem ser cobertos em uma próxima etapa.
