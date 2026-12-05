@@ -60,10 +60,10 @@ class LogServiceTest {
 
         logService.registrar("CRIAR_CARRO", 10L, Map.of("modelo", "Onix", "preco", 74990.0));
 
-        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        ArgumentCaptor<LogMensagemDTO> captor = ArgumentCaptor.forClass(LogMensagemDTO.class);
         verify(rabbitTemplate).convertAndSend(eq("logs.exchange"), eq("logs"), captor.capture());
 
-        LogMensagemDTO dto = (LogMensagemDTO) captor.getValue();
+        LogMensagemDTO dto = captor.getValue();
         assertEquals(7L, dto.idUsuario());
         assertEquals(10L, dto.idCarro());
         assertEquals("CRIAR_CARRO", dto.operacao());
@@ -75,10 +75,10 @@ class LogServiceTest {
     void deveUsarIdDoUsuarioInformadoNoLogin() {
         logService.registrar("LOGIN", null, 3L, Map.of("email", "admin@flexdrive.com"));
 
-        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        ArgumentCaptor<LogMensagemDTO> captor = ArgumentCaptor.forClass(LogMensagemDTO.class);
         verify(rabbitTemplate).convertAndSend(eq("logs.exchange"), eq("logs"), captor.capture());
 
-        LogMensagemDTO dto = (LogMensagemDTO) captor.getValue();
+        LogMensagemDTO dto = captor.getValue();
         assertEquals(3L, dto.idUsuario());
         assertNull(dto.idCarro());
         assertEquals("LOGIN", dto.operacao());

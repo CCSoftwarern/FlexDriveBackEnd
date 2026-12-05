@@ -15,7 +15,7 @@ Requisicao HTTP
        -> RabbitTemplate.convertAndSend
             exchange: logs.exchange
             routing key: logs
-            fila: logs.queue
+            fila: logs.novocar
   -> consumidor futuro -> POST /log -> tabela log
 ```
 
@@ -96,6 +96,32 @@ curl -u aluno:12345 -X POST http://localhost:8080/log \
 
 Credenciais: `app.log.usuario` / `app.log.senha` (padrao `aluno` / `12345`;
 alternativa `admin` / `admin`). **Nao usa JWT.** O endpoint grava na tabela `log`.
+
+### Consulta no front (JWT)
+
+O painel administrativo consulta os logs com o token JWT normal do projeto:
+
+```http
+GET http://localhost:8080/log
+Authorization: Bearer <token de ADMIN>
+```
+
+Resposta `200 OK`, com os logs mais recentes primeiro:
+
+```json
+[
+  {
+    "id": 2,
+    "horario": "2026-12-03T11:00:00",
+    "id_carro": 2,
+    "id_usuario": 1,
+    "operacao": "CRIAR_CARRO",
+    "parametros": "{\"modelo\":\"Onix\"}"
+  }
+]
+```
+
+Sem token: `401`. Com token de `CLIENTE`: `403`.
 
 ## Credenciais do broker
 
@@ -211,7 +237,7 @@ Para um broker remoto **sem** TLS, use `RABBIT_SSL=false` e `RABBIT_PORT=5672`.
 ## Como ver as mensagens
 
 1. Abra <http://localhost:15672>.
-2. Aba **Queues and Streams** -> fila `logs.queue`.
+2. Aba **Queues and Streams** -> fila `logs.novocar`.
 3. Use **Get messages** para inspecionar o JSON.
 
 As mensagens ficam acumuladas na fila enquanto o consumidor nao existir.
@@ -232,6 +258,6 @@ Nesse modo o log e apenas impresso no console e o sistema continua funcionando.
 | `ACCESS_REFUSED` | usuario/senha/vhost incorretos; confira `aluno`/`12345` ou `admin`/`admin` |
 | `Not management user` | usuario sem tag `management`/`administrator`; rode `rabbitmqctl set_user_tags <usuario> administrator` e entre novamente |
 | `401` no `POST /log` | credenciais Basic erradas; confira `app.log.usuario` / `app.log.senha` |
-| Nada aparece em `logs.queue` | `app.log.rabbit.enabled=false` ou a operacao foi um `GET` |
+| Nada aparece em `logs.novocar` | `app.log.rabbit.enabled=false` ou a operacao foi um `GET` |
 | Fila nao existe | o broker foi iniciado depois da aplicacao; reinicie a aplicacao |
 | Timeout em cada escrita | broker inacessivel; o `connection-timeout` esta em 2s |

@@ -7,10 +7,13 @@ import br.org.edu.ifrn.LojaCarro.services.LogPersistenciaService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * Endpoint consumido pelo futuro consumidor do RabbitMQ.
@@ -26,6 +29,12 @@ public class LogController {
     @PostMapping
     public ResponseEntity<LogResponse> gravar(@RequestBody LogMensagemDTO dto) {
         Log salvo = logPersistenciaService.salvar(dto);
-        return ResponseEntity.status(HttpStatus.CREATED).body(LogResponse.de(salvo));
+        return ResponseEntity.status(HttpStatus.CREATED).body(logPersistenciaService.paraResponse(salvo));
+    }
+
+    /** Painel do front: exige JWT de ADMIN (ver SecurityConfig). */
+    @GetMapping
+    public ResponseEntity<List<LogResponse>> listar() {
+        return ResponseEntity.ok(logPersistenciaService.listarResponses());
     }
 }

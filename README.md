@@ -20,9 +20,9 @@ O banco (`claudemyr`) e as tabelas sao criados automaticamente ao subir.
 
 Toda operacao de escrita e login/registro gera uma mensagem com os campos
 `horario`, `id_carro`, `id_usuario`, `operacao` e `parametros`.
-Este backend publica na fila `logs.queue` e tambem expoe `POST /log`
+Este backend publica na fila `logs.novocar` e tambem expoe `POST /log`
 (HTTP Basic `aluno` / `12345`, sem JWT) para o consumidor futuro gravar na
-tabela `log`.
+tabela `log`. O front consulta com `GET /log` usando o JWT de ADMIN.
 O broker local usa `aluno` / `12345` por padrao (alternativa: `admin` / `admin`).
 
 Detalhes de instalacao local, configuracao remota e como ver as mensagens:

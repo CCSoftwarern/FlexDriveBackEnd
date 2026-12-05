@@ -51,13 +51,6 @@ public class LogService {
         LogMensagemDTO dto = new LogMensagemDTO(
                 LocalDateTime.now(), idCarro, idUsuario, operacao, paraJson(parametros));
 
-        if (!habilitado) {
-            log.info("Log local (RabbitMQ desabilitado): {}", dto);
-            return;
-        }
-
-        // Se houver transacao aberta, so publica depois do commit.
-        // Assim nao registramos uma operacao que acabou em rollback.
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
@@ -71,6 +64,9 @@ public class LogService {
     }
 
     private void publicar(LogMensagemDTO dto) {
+        if (!habilitado) {
+            return;
+        }
         try {
             rabbitTemplate.convertAndSend(exchange, routingKey, dto);
         } catch (Exception e) {

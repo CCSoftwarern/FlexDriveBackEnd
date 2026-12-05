@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitLogConfig {
 
     @Bean
-    public Queue filaLogs(@Value("${app.log.queue:logs.queue}") String fila) {
+    public Queue filaLogs(@Value("${app.log.queue:logs.novocar}") String fila) {
         return QueueBuilder.durable(fila).build();
     }
 

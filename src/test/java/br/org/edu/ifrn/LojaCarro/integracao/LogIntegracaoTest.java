@@ -1,21 +1,27 @@
 package br.org.edu.ifrn.LojaCarro.integracao;
 
 import br.org.edu.ifrn.LojaCarro.model.Log;
+import br.org.edu.ifrn.LojaCarro.model.Usuario;
 import br.org.edu.ifrn.LojaCarro.repository.LogRepository;
+import br.org.edu.ifrn.LojaCarro.repository.UsuarioRepository;
+import br.org.edu.ifrn.LojaCarro.security.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -28,6 +34,9 @@ class LogIntegracaoTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private ObjectMapper objectMapper;
     @Autowired private LogRepository logRepository;
+    @Autowired private UsuarioRepository usuarioRepository;
+    @Autowired private JwtService jwtService;
+    @Autowired private PasswordEncoder passwordEncoder;
 
     private String basic(String usuario, String senha) {
         String par = usuario + ":" + senha;
@@ -42,6 +51,26 @@ class LogIntegracaoTest {
                 "id_usuario", idUsuario,
                 "operacao", operacao,
                 "parametros", "{\"modelo\":\"Onix\"}"));
+    }
+
+    private String token(String perfil) {
+        Usuario u = new Usuario();
+        u.setNome("log-" + perfil.toLowerCase());
+        u.setEmail("log-" + perfil.toLowerCase() + "@teste.com");
+        u.setSenha(passwordEncoder.encode("123456"));
+        u.setPerfil(perfil);
+        u = usuarioRepository.save(u);
+        return "Bearer " + jwtService.generateToken(u);
+    }
+
+    private void salvarLog(String horario, String operacao) {
+        Log l = new Log();
+        l.setHorario(LocalDateTime.parse(horario));
+        l.setIdUsuario(1L);
+        l.setIdCarro(7L);
+        l.setOperacao(operacao);
+        l.setParametros("{}");
+        logRepository.save(l);
     }
 
     @Test
@@ -92,5 +121,31 @@ class LogIntegracaoTest {
                         .content(corpo("2026-12-03T10:00:00", 7L, 2L, " ")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erro").exists());
+    }
+
+    @Test
+    void deveListarLogsComTokenAdmin() throws Exception {
+        salvarLog("2026-12-03T09:00:00", "LOGIN");
+        salvarLog("2026-12-03T10:00:00", "CRIAR_CARRO");
+
+        mockMvc.perform(get("/log")
+                        .header("Authorization", token("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].operacao").value("CRIAR_CARRO"))
+                .andExpect(jsonPath("$[1].operacao").value("LOGIN"));
+    }
+
+    @Test
+    void deveRecusarListagemSemToken() throws Exception {
+        mockMvc.perform(get("/log"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void deveRecusarListagemComTokenDeCliente() throws Exception {
+        mockMvc.perform(get("/log")
+                        .header("Authorization", token("CLIENTE")))
+                .andExpect(status().isForbidden());
     }
 }

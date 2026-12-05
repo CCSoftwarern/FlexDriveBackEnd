@@ -19,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -50,6 +51,7 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
                         .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/log").hasRole("ADMIN")
                         .requestMatchers("/carro/teste").permitAll()
                         .requestMatchers(HttpMethod.GET, "/carro/listarCarros").permitAll()
                         // detalhe público do veículo: /carro/{id} (um único segmento)
@@ -88,7 +90,7 @@ public class SecurityConfig {
     @Order(1)
     public SecurityFilterChain logFilterChain(HttpSecurity http) throws Exception {
         return http
-                .securityMatcher("/log", "/log/**")
+                .securityMatcher(new AntPathRequestMatcher("/log", "POST"))
                 .csrf(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(Customizer.withDefaults())
