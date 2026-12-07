@@ -15,10 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/**
- * Endpoint consumido pelo futuro consumidor do RabbitMQ.
- * Autenticacao: HTTP Basic (usuario/senha), sem JWT.
- */
+
+
+
+
 @RestController
 @RequestMapping("/log")
 public class LogController {
@@ -32,7 +32,7 @@ public class LogController {
         return ResponseEntity.status(HttpStatus.CREATED).body(logPersistenciaService.paraResponse(salvo));
     }
 
-    /** Painel do front: exige JWT de ADMIN (ver SecurityConfig). */
+    
     @GetMapping
     public ResponseEntity<List<LogResponse>> listar() {
         return ResponseEntity.ok(logPersistenciaService.listarResponses());

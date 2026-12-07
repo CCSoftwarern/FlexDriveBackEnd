@@ -43,7 +43,7 @@ public class JwtService {
             extractEmail(token);
             return true;
         } catch (JwtException | IllegalArgumentException e) {
-            return false; // expirado, assinatura inválida, malformado...
+            return false; 
         }
     }
 }

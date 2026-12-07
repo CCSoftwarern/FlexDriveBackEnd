@@ -28,10 +28,10 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-// sobe a aplicação inteira, mas usando o H2 no lugar do MySQL
+
 @SpringBootTest
 @AutoConfigureMockMvc
-// cada teste roda numa transação e no final ela é desfeita, então um teste não suja o outro
+
 @Transactional
 class IntegracaoTest {
 
@@ -43,7 +43,7 @@ class IntegracaoTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JwtService jwtService;
 
-    // salva um usuário direto no banco pra usar nos testes
+    
     private Usuario criarUsuario(String nome, String perfil) {
         Usuario usuario = new Usuario();
         usuario.setNome(nome);
@@ -53,7 +53,7 @@ class IntegracaoTest {
         return usuarioRepository.save(usuario);
     }
 
-    // salva um carro direto no banco
+    
     private Carro criarCarro(String modelo, String situacao) {
         Carro carro = new Carro();
         carro.setMarca("Toyota");
@@ -69,30 +69,30 @@ class IntegracaoTest {
         return carroRepository.save(carro);
     }
 
-    // gera o token do usuário pra mandar no header Authorization
+    
     private String bearer(Usuario usuario) {
         return "Bearer " + jwtService.generateToken(usuario);
     }
 
-    // transforma a resposta em JSON pra eu conseguir ler os campos
+    
     private JsonNode json(MvcResult resultado) throws Exception {
         return objectMapper.readTree(resultado.getResponse().getContentAsString());
     }
 
-    // pego a próxima segunda às 14h, assim a data é futura e a loja está aberta
+    
     private LocalDateTime horarioFuturo() {
         LocalDate segunda = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.MONDAY));
         return LocalDateTime.of(segunda, LocalTime.of(14, 0));
     }
 
-    // monta o JSON do agendamento
+    
     private String corpoAgendamento(Long idCarro, LocalDateTime dataHora) {
         return "{\"idCarro\":" + idCarro
                 + ",\"dataHora\":\"" + dataHora + "\""
                 + ",\"observacao\":\"Test drive integrado\"}";
     }
 
-    // procura o horário na lista que veio da API
+    
     private boolean horarioDisponivel(JsonNode resposta, LocalDateTime horario) {
         for (JsonNode item : resposta.get("horarios")) {
             if (item.get("dataHora").asText().startsWith(horario.toString())) {
@@ -105,7 +105,7 @@ class IntegracaoTest {
 
     @Test
     void deveCadastrarVeiculoViaEndpoint() throws Exception {
-        // preciso de um admin porque só ele pode cadastrar carro
+        
         Usuario admin = criarUsuario("admin-integracao", "ADMIN");
 
         String corpo = """
@@ -134,7 +134,7 @@ class IntegracaoTest {
                 .andExpect(jsonPath("$.modelo").value("Onix"))
                 .andExpect(jsonPath("$.preco").value(95000.0));
 
-        // confiro se o carro foi salvo no banco
+        
         assertNotNull(carroRepository.findFirstByModelo("Onix").orElse(null),
                 "O veículo deve ter sido salvo no banco de teste");
     }
@@ -143,7 +143,7 @@ class IntegracaoTest {
     void deveRejeitarCadastroComDadosInvalidos() throws Exception {
         Usuario admin = criarUsuario("admin-invalido", "ADMIN");
 
-        // modelo vazio e preço negativo: o backend tem que recusar com 400
+        
         mockMvc.perform(post("/carro/salvar")
                         .header("Authorization", bearer(admin))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -151,7 +151,7 @@ class IntegracaoTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erro").value("O modelo do carro não pode estar vazio."));
 
-        // e nada pode ter sido salvo
+        
         assertTrue(carroRepository.findAll().isEmpty());
     }
 
@@ -171,7 +171,7 @@ class IntegracaoTest {
 
         String token = json(resultado).get("token").asText();
 
-        // confiro se o token voltou válido e com o e-mail certo
+        
         assertFalse(token.isBlank());
         assertTrue(jwtService.isValid(token));
         assertEquals("joao-integracao@teste.com", jwtService.extractEmail(token));
@@ -179,7 +179,7 @@ class IntegracaoTest {
 
     @Test
     void deveNegarAcessoAsRotasProtegidasSemToken() throws Exception {
-        // rota protegida sem token tem que dar 401
+        
         mockMvc.perform(post("/carro/salvar")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
@@ -189,7 +189,7 @@ class IntegracaoTest {
         mockMvc.perform(get("/agendamento/meus"))
                 .andExpect(status().isUnauthorized());
 
-        // a listagem de carros é pública
+        
         mockMvc.perform(get("/carro/listarCarros"))
                 .andExpect(status().isOk());
     }
@@ -198,7 +198,7 @@ class IntegracaoTest {
     void deveNegarCadastroDeVeiculoAoCliente() throws Exception {
         Usuario cliente = criarUsuario("cliente-sem-permissao", "CLIENTE");
 
-        // cliente não pode cadastrar carro
+        
         mockMvc.perform(post("/carro/salvar")
                         .header("Authorization", bearer(cliente))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -213,7 +213,7 @@ class IntegracaoTest {
         Usuario cliente = criarUsuario("cliente-conflito", "CLIENTE");
         String corpo = corpoAgendamento(corolla.getId(), horarioFuturo());
 
-        // o primeiro agendamento dá certo
+        
         mockMvc.perform(post("/agendamento")
                         .header("Authorization", bearer(cliente))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -221,7 +221,7 @@ class IntegracaoTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDENTE"));
 
-        // o segundo, no mesmo horário, tem que dar 409
+        
         mockMvc.perform(post("/agendamento")
                         .header("Authorization", bearer(cliente))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -230,7 +230,7 @@ class IntegracaoTest {
                 .andExpect(jsonPath("$.erro")
                         .value("Este veículo já possui um test drive nesse horário."));
 
-        // e só pode ter um agendamento salvo
+        
         assertEquals(1, agendamentoRepository.count());
     }
 
@@ -248,13 +248,13 @@ class IntegracaoTest {
                 .andExpect(status().isCreated())
                 .andReturn();
 
-        // pego o id do agendamento que foi criado
+        
         Long id = json(criado).get("id").asLong();
 
         String urlDisponibilidade = "/agendamento/disponibilidade?carro="
                 + corolla.getId() + "&data=" + horario.toLocalDate();
 
-        // antes de cancelar, 14h está ocupado
+        
         MvcResult ocupado = mockMvc.perform(get(urlDisponibilidade).header("Authorization", token))
                 .andExpect(status().isOk())
                 .andReturn();
@@ -265,13 +265,13 @@ class IntegracaoTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELADO"));
 
-        // depois de cancelar, 14h fica livre
+        
         MvcResult liberado = mockMvc.perform(get(urlDisponibilidade).header("Authorization", token))
                 .andExpect(status().isOk())
                 .andReturn();
         assertTrue(horarioDisponivel(json(liberado), horario));
 
-        // e o mesmo horário pode ser agendado de novo
+        
         mockMvc.perform(post("/agendamento")
                         .header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -284,7 +284,7 @@ class IntegracaoTest {
         Carro vendido = criarCarro("CorollaVendido", "VENDIDO");
         Usuario cliente = criarUsuario("cliente-vendido", "CLIENTE");
 
-        // carro vendido não pode ser agendado
+        
         mockMvc.perform(post("/agendamento")
                         .header("Authorization", bearer(cliente))
                         .contentType(MediaType.APPLICATION_JSON)
@@ -306,7 +306,7 @@ class IntegracaoTest {
                         .content(corpoAgendamento(corolla.getId(), horarioFuturo())))
                 .andExpect(status().isCreated());
 
-        // o cliente vê só os agendamentos dele
+        
         mockMvc.perform(get("/agendamento/meus").header("Authorization", token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].cliente").value("cliente-listagem"))
@@ -325,7 +325,7 @@ class IntegracaoTest {
                         .content(corpoAgendamento(corolla.getId(), horarioFuturo())))
                 .andExpect(status().isCreated());
 
-        // o admin vê todos
+        
         mockMvc.perform(get("/agendamento").header("Authorization", bearer(admin)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].cliente").value("cliente-admin"));

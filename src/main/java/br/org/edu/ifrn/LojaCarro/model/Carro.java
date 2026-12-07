@@ -23,7 +23,7 @@ public class Carro {
     private String situacao;
     private String fotografiaPrincipal;
 
-    // No-arg constructor necessário para desserialização (Jackson) e JPA
+    
     public Carro() {
     }
 

@@ -5,10 +5,10 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/**
- * Agendamento de test drive: liga um cliente (Usuario) a um veículo (Carro)
- * em uma data/hora escolhida.
- */
+
+
+
+
 @Entity
 @Data
 public class Agendamento {
@@ -31,7 +31,7 @@ public class Agendamento {
     @Column(length = 500)
     private String observacao;
 
-    /** PENDENTE | CONFIRMADO | CONCLUIDO | CANCELADO */
+    
     @Column(nullable = false, length = 20)
     private String status = "PENDENTE";
 

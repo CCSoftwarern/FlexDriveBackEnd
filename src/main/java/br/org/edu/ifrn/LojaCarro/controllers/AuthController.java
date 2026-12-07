@@ -34,7 +34,7 @@ public class AuthController {
     @Autowired private LoginAttemptService loginAttemptService;
     @Autowired private LogService logService;
 
-    /** Login usa somente e-mail — o nome de usuário não é mais aceito como identificador. */
+    
     public record LoginRequest(String email, String senha) {}
 
     public record RegistroRequest(
@@ -89,7 +89,7 @@ public class AuthController {
         String email = normalizar(emailBruto);
         String chave = LoginAttemptService.chave(ip(request), email);
 
-        // bloqueia força bruta antes de gastar CPU com BCrypt
+        
         loginAttemptService.garantirPermissao(chave);
 
         String senha = req.senha() == null ? "" : req.senha();
@@ -97,7 +97,7 @@ public class AuthController {
         String senhaParaTeste = senhaMuitoLonga ? "" : senha;
 
         boolean emailInvalido = email.length() > 254
-                || contemEspaco(email) // espaços internos; as pontas já foram aparadas
+                || contemEspaco(email) 
                 || !emailValido(email);
         boolean semSenha = senha.isBlank() || senhaMuitoLonga;
         boolean credenciaisInvalidas = emailInvalido || semSenha;
@@ -106,7 +106,7 @@ public class AuthController {
                 ? null
                 : usuarioRepository.findByEmail(email).orElse(null);
 
-        // quando o e-mail não existe, compara com um hash falso para não vazar presença pelo tempo
+        
         boolean senhaOk = passwordEncoder.matches(
                 senhaParaTeste,
                 u == null ? hashFalso() : u.getSenha());

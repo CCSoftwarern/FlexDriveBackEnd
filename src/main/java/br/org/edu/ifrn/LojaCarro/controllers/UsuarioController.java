@@ -10,10 +10,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * CRUD de clientes do painel administrativo.
- * Todo /usuario/** exige perfil ADMIN (ver SecurityConfig).
- */
+
+
+
+
 @RestController
 @RequestMapping("/usuario")
 public class UsuarioController {
@@ -26,7 +26,7 @@ public class UsuarioController {
         return ResponseEntity.ok(usuarioService.listar());
     }
 
-    /** ADMIN: clientes (perfil CLIENTE) disponíveis para agendamento. */
+    
     @GetMapping("/clientes")
     public ResponseEntity<List<ClienteResponse>> listarClientes() {
         return ResponseEntity.ok(usuarioService.listarClientes());

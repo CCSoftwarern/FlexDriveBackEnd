@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Edição de cliente: senha em branco mantém a atual. */
+
 public record EditarClienteRequest(
         @NotBlank(message = "Informe o nome.")
         @Size(min = 2, max = 80, message = "O nome deve ter entre 2 e 80 caracteres.")

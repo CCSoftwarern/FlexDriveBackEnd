@@ -22,9 +22,9 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Persiste logs de auditoria no banco para exibição no painel do front.
- */
+
+
+
 @Service
 public class LogPersistenciaService {
 
@@ -52,7 +52,7 @@ public class LogPersistenciaService {
         return logRepository.save(log);
     }
 
-    /** Lista os logs mais recentes primeiro, para o painel do front. */
+    
     public List<Log> listar() {
         return logRepository.findAll(Sort.by(Sort.Direction.DESC, "horario"));
     }

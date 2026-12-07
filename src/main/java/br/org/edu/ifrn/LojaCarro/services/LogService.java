@@ -17,10 +17,10 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import java.time.LocalDateTime;
 
-/**
- * Monta a mensagem de log e publica no RabbitMQ.
- * Nao grava no banco: quem persiste e o outro backend (consumidor).
- */
+
+
+
+
 @Service
 public class LogService {
 
@@ -41,12 +41,12 @@ public class LogService {
     @Value("${app.log.routing-key:logs}")
     private String routingKey;
 
-    /** Usa o usuario autenticado no SecurityContext (principal do JwtAuthFilter). */
+    
     public void registrar(String operacao, Long idCarro, Object parametros) {
         registrar(operacao, idCarro, usuarioAtualId(), parametros);
     }
 
-    /** Use esta sobrecarga quando nao houver usuario no contexto (login/registro). */
+    
     public void registrar(String operacao, Long idCarro, Long idUsuario, Object parametros) {
         LogMensagemDTO dto = new LogMensagemDTO(
                 LocalDateTime.now(), idCarro, idUsuario, operacao, paraJson(parametros));
@@ -70,7 +70,7 @@ public class LogService {
         try {
             rabbitTemplate.convertAndSend(exchange, routingKey, dto);
         } catch (Exception e) {
-            // Broker fora do ar nao pode derrubar a operacao do cliente.
+            
             log.warn("Falha ao publicar log no RabbitMQ: {}", e.getMessage());
         }
     }

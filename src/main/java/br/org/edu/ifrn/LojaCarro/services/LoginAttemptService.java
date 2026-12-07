@@ -10,10 +10,10 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Limita tentativas de login para dificultar força bruta.
- * Guarda as falhas em memória, por IP + e-mail, durante 15 minutos.
- */
+
+
+
+
 @Service
 public class LoginAttemptService {
 
@@ -22,7 +22,7 @@ public class LoginAttemptService {
 
     private final ConcurrentHashMap<String, Deque<Instant>> tentativas = new ConcurrentHashMap<>();
 
-    /** Chave estável e limitada para não permitir chaves gigantes vindas do input. */
+    
     public static String chave(String ip, String email) {
         String identificador = email == null ? "-" : email.trim().toLowerCase();
         if (identificador.length() > 254) {
@@ -31,7 +31,7 @@ public class LoginAttemptService {
         return (ip == null ? "-" : ip) + "|" + identificador;
     }
 
-    /** Bloqueia depois de 5 falhas na janela. Chamado antes de verificar a senha. */
+    
     public void garantirPermissao(String chave) {
         Deque<Instant> falhas = tentativas.get(chave);
         if (falhas == null) {

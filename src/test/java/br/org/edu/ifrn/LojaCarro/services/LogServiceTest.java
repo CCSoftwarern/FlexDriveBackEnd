@@ -105,7 +105,7 @@ class LogServiceTest {
 
     @Test
     void mensagemJsonDeveTerOsCamposSnakeCase() {
-        // simula o que o RabbitTemplate faz com o Jackson2JsonMessageConverter
+        
         Jackson2JsonMessageConverter converter = new Jackson2JsonMessageConverter(
                 new ObjectMapper().registerModule(new JavaTimeModule()));
 

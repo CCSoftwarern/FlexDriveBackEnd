@@ -54,7 +54,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/log").hasRole("ADMIN")
                         .requestMatchers("/carro/teste").permitAll()
                         .requestMatchers(HttpMethod.GET, "/carro/listarCarros").permitAll()
-                        // detalhe público do veículo: /carro/{id} (um único segmento)
+                        
                         .requestMatchers(HttpMethod.GET, "/carro/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/carro/**").authenticated()
                         .requestMatchers("/carro/getCarro").authenticated()
@@ -82,10 +82,10 @@ public class SecurityConfig {
                 .build();
     }
 
-    /**
-     * O endpoint POST /log usa HTTP Basic (usuario/senha), sem JWT.
-     * O consumidor futuro envia o header Authorization: Basic ...
-     */
+    
+
+
+
     @Bean
     @Order(1)
     public SecurityFilterChain logFilterChain(HttpSecurity http) throws Exception {

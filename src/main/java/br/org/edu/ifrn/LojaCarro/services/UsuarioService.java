@@ -35,7 +35,7 @@ public class UsuarioService {
     @Autowired
     private LogService logService;
 
-    /** Usuários com perfil CLIENTE — os clientes que o ADMIN gerencia. */
+    
     public List<ClienteResponse> listarClientes() {
         return usuarioRepository.findByPerfilOrderByNomeAsc(PERFIL_CLIENTE)
                 .stream()
@@ -43,7 +43,7 @@ public class UsuarioService {
                 .toList();
     }
 
-    /** Lista geral (somente ADMIN consegue chamar o endpoint). */
+    
     public List<ClienteResponse> listar() {
         return usuarioRepository.findAll()
                 .stream()
@@ -65,7 +65,7 @@ public class UsuarioService {
         usuario.setNome(nome);
         usuario.setEmail(email);
 
-        // senha em branco = mantém a atual
+        
         if (req.senha() != null && !req.senha().isBlank()) {
             usuario.setSenha(passwordEncoder.encode(req.senha()));
         }
@@ -81,7 +81,7 @@ public class UsuarioService {
         return paraResponse(salvo);
     }
 
-    /** Remove o cliente e, para não quebrar a FK, também seus agendamentos. */
+    
     @Transactional
     public void excluir(Long id) {
         Usuario usuario = buscarCliente(id);
@@ -96,7 +96,7 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Cliente não encontrado."));
 
-        // nem ADMIN deve alterar/excluir outro perfil pela tela de clientes
+        
         if (!PERFIL_CLIENTE.equalsIgnoreCase(usuario.getPerfil())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Só é possível gerenciar usuários com perfil CLIENTE.");

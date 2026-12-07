@@ -109,7 +109,7 @@ class AuthControllerTest {
 
         assertEquals(HttpStatus.UNAUTHORIZED, erro.getStatusCode());
         assertEquals("E-mail ou senha inválidos.", erro.getReason());
-        // compara com hash falso para não vazar a existência do e-mail pelo tempo de resposta
+        
         verify(passwordEncoder).matches(eq("123456"), nullable(String.class));
         verify(jwtService, never()).generateToken(any(Usuario.class));
     }
